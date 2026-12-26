@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>透明電梯：3D 看懂電梯怎麼運作</title>
+<meta name="description" content="可旋轉、可拆解、可搭乘的 3D 透明電梯。從機房看到機坑，附 22 章語音導覽、即時儀表板、安全實驗、戶外科學廣場與小測驗。">
+<meta name="theme-color" content="#12343b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="透明電梯">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="透明電梯：3D 看懂電梯怎麼運作">
+<meta property="og:description" content="從機房看到機坑，附語音導覽、即時儀表板與安全實驗。">
+<meta property="og:image" content="icons/og.jpg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-sky="day">
+<div id="stage" aria-label="3D 透明電梯場景，可拖曳旋轉"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<header id="top">
+  <h1>透明電梯</h1>
+  <nav id="views" aria-label="視角"></nav>
+  <div id="tools">
+    <button id="bSound" aria-pressed="true" title="音效"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9.5l5 5m0-5l-5 5"/></svg><span>音效</span></button>
+    <button id="bSky" title="切換白天、黃昏、夜晚"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6L7 7m10 10l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><span>天色</span></button>
+    <button id="bLabel" aria-pressed="false" title="部件標籤"><svg viewBox="0 0 24 24"><path d="M4 5h9l7 7-7 7H4z"/><circle cx="8.5" cy="12" r="1.3"/></svg><span>標籤</span></button>
+    <button id="bQuiz" title="小測驗"><svg viewBox="0 0 24 24"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3"/><circle cx="12" cy="18.5" r=".6"/></svg><span>小測驗</span></button>
+    <button id="bFull" title="全螢幕"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>全螢幕</span></button>
+  </div>
+</header>
+
+<aside id="cop" aria-label="叫車面板">
+  <output id="copDisp" aria-live="off"><b id="copDir"></b><span id="copFloor">1</span></output>
+  <div id="copBtns"></div>
+  <div id="copDoor"><button id="bOpen" title="開門" aria-label="開門">◀▶</button><button id="bClose" title="關門" aria-label="關門">▶◀</button></div>
+</aside>
+
+<div id="banner" role="status" hidden></div>
+<button id="update" hidden>有新版本，點這裡更新</button>
+<section id="quiz" hidden aria-label="小測驗"></section>
+<section id="card" hidden aria-live="polite"></section>
+
+<nav id="tabs" role="tablist" aria-label="功能分頁">
+  <button role="tab" data-tab="dash" aria-selected="true">儀表</button><button role="tab" data-tab="parts">部件</button><button role="tab" data-tab="lab">實驗</button><button role="tab" data-tab="tour">章節</button><button role="tab" data-tab="help">設定</button>
+</nav>
+<section id="panel">
+  <button id="panelClose" aria-label="收合面板"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div data-page="dash">
+    <div class="two"><canvas id="gSpeed" aria-label="速度表"></canvas><canvas id="gPower" aria-label="功率表"></canvas></div>
+    <h3>速度與加速度</h3><canvas id="scope" aria-label="速度與加速度曲線"></canvas>
+    <div class="rest"><h3>鋼索兩側張力</h3>
+    <div class="bar"><span>車廂側</span><i><em id="t1"></em></i><b id="t1v"></b></div>
+    <div class="bar"><span>配重側</span><i><em id="t2" class="blue"></em></i><b id="t2v"></b></div>
+    <p id="motorSay"></p>
+    <dl id="tiles"></dl></div>
+  </div>
+  <div data-page="parts" hidden><p>點選零件，鏡頭會飛過去並顯示說明。</p><div id="partList"></div></div>
+  <div data-page="lab" hidden>
+    <h3>安全情境</h3><div id="labList"></div><button id="bRestore" class="wide" disabled>結束情境，恢復運轉</button>
+    <h3>戶外展區</h3><div id="exList"></div>
+    <h3>車廂實驗</h3><button id="bScale" class="wide">站上體重計，搭一趟</button>
+    <h3>測試載重 <output id="loadOut">0 kg</output></h3><input id="load" type="range" min="0" max="1200" step="100" value="0" aria-label="測試載重"><p class="note">超過 1000 kg 時，蜂鳴器會響，門不會關。</p>
+    <h3>拆解車廂</h3><input id="explode" type="range" min="0" max="1" step=".01" value="0" aria-label="拆解程度">
+    <h3>模擬速度</h3><div class="seg" id="speed"><button data-v=".25">0.25×</button><button data-v=".5">0.5×</button><button data-v="1" class="on">1×</button><button data-v="2">2×</button></div>
+    <h3>門與物品</h3><button id="bBlock" class="wide">遮住光幕</button><button id="bCrate" class="wide">貨箱回到原位</button>
+  </div>
+  <div data-page="tour" hidden><ol id="chapters"></ol></div>
+  <div data-page="help" hidden>
+    <h3>語音導覽</h3>
+    <label class="row">語音<select id="voice"></select></label><p class="note" id="voiceNote"></p>
+    <label class="row">語速<select id="rate"><option value=".85">慢</option><option value="1" selected>正常</option><option value="1.2">快</option><option value="1.45">很快</option></select></label>
+    <label class="chk"><input type="checkbox" id="cVoice" checked>朗讀導覽</label>
+    <label class="chk"><input type="checkbox" id="cAuto" checked>自動播放下一段</label>
+    <h3>場景</h3>
+    <label class="chk"><input type="checkbox" id="cMusic">背景音樂</label>
+    <label class="chk"><input type="checkbox" id="cTraffic" checked>人物自動搭乘</label>
+    <label class="chk"><input type="checkbox" id="cXray">結構透視（只看電梯）</label>
+    <label class="row">畫質<select id="quality"><option value="auto">自動</option><option value="high">高</option><option value="low">省電</option></select></label>
+    <button id="bInstall" class="wide" hidden>安裝成 App</button>
+    <h3>操作說明</h3><dl id="help"></dl>
+    <p class="note">速度、質量與動作門檻是教學用的代表值，實際電梯依廠牌、機型與當地法規而異。</p>
+  </div>
+</section>
+
+<section id="player" aria-label="語音導覽">
+  <div id="prog"></div>
+  <div id="say"><strong id="chName">語音導覽</strong><p id="sub" aria-live="polite">22 章，從機房、機坑到戶外展區。</p></div>
+  <div id="ctrl">
+    <button id="bPrev" aria-label="上一段"><svg viewBox="0 0 24 24"><path d="M18 5v14l-10-7zM6 5v14"/></svg></button>
+    <button id="bPlay" aria-label="播放導覽"><svg viewBox="0 0 24 24"><path class="play" d="M8 5l12 7-12 7z"/><path class="pause" d="M8 5v14M16 5v14"/></svg></button>
+    <button id="bNext" aria-label="下一段"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7zM18 5v14"/></svg></button>
+    <button id="bStop" aria-label="結束導覽" hidden><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+  </div>
+</section>
+
+<div id="intro">
+  <div>
+    <h2>透明電梯</h2>
+    <p>把牆壁變透明，看看電梯怎麼動、怎麼停，出狀況時又怎麼保護你。</p>
+    <div id="introBtns" hidden><button id="goTour">開始語音導覽</button><button id="goFree">自己逛逛</button></div>
+    <p id="loading" role="status">正在組裝電梯…</p>
+    <noscript>這個網站需要 JavaScript 才能顯示 3D 場景。</noscript>
+  </div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
